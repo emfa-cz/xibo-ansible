@@ -1,0 +1,8 @@
+#%PAM-1.0
+# Managed by xibo-ansible – non-interactive login for the kiosk session.
+# Authentication is intentionally permitted: the session is started by
+# systemd for a fixed, dedicated user and there is no login prompt.
+auth       required   pam_permit.so
+account    required   pam_permit.so
+session    required   pam_unix.so
+session    required   pam_systemd.so

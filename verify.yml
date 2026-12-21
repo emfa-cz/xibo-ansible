@@ -1,0 +1,47 @@
+---
+# Post-provisioning health check for the Xibo kiosk.
+#   ansible-playbook verify.yml -K
+# Fails fast if any of the core expectations is not met.
+
+- name: Verify the Xibo kiosk
+  hosts: kiosks
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Verify | graphical.target is the default
+      ansible.builtin.command:
+        cmd: systemctl get-default
+      register: verify_target
+      changed_when: false
+      failed_when: verify_target.stdout | trim != 'graphical.target'
+
+    - name: Verify | the cage session is active
+      ansible.builtin.command:
+        cmd: "systemctl is-active {{ cage_service }}"
+      register: verify_cage
+      changed_when: false
+      failed_when: verify_cage.stdout | trim != 'active'
+
+    - name: Verify | the player runs as the kiosk user
+      ansible.builtin.command:
+        cmd: "pgrep -u {{ kiosk_user }} -f {{ xibo_snap_name }}"
+      register: verify_player
+      changed_when: false
+      failed_when: verify_player.rc != 0
+
+    - name: Verify | the player snap is installed
+      ansible.builtin.command:
+        cmd: "snap list {{ xibo_snap_name }}"
+      register: verify_snap
+      changed_when: false
+      failed_when: verify_snap.rc != 0
+
+    - name: Verify | summary
+      ansible.builtin.debug:
+        msg:
+          - "host          : {{ inventory_hostname }} ({{ ansible_host }})"
+          - "default target: {{ verify_target.stdout | trim }}"
+          - "cage session  : {{ verify_cage.stdout | trim }}"
+          - "player procs  : {{ verify_player.stdout_lines | length }}"
+          - "player        : {{ verify_snap.stdout_lines[1] | default('n/a') }}"

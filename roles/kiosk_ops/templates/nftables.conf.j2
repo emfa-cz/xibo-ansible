@@ -1,0 +1,24 @@
+#!/usr/sbin/nft -f
+# Managed by xibo-ansible – kiosk firewall.
+# Only SSH and already-established traffic may reach the device; all
+# outbound traffic (CMS, XMR, updates) is allowed.
+flush ruleset
+
+table inet filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        ct state established,related accept
+        iif lo accept
+        ip protocol icmp accept
+        ip6 nexthdr ipv6-icmp accept
+        udp sport 67 udp dport 68 accept    # DHCP client
+        tcp dport 22 accept                 # SSH management
+        udp dport 5353 accept               # mDNS
+    }
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}

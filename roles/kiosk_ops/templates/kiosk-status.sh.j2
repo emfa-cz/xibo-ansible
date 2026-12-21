@@ -1,0 +1,13 @@
+#!/bin/bash
+# Managed by xibo-ansible – quick health overview for on-site support.
+echo "Hostname  : $(hostname)"
+echo "Product   : $(cat /sys/class/dmi/id/product_name 2>/dev/null | tr -d '\n')"
+echo "Kernel    : $(uname -r)"
+echo "Uptime    : $(uptime -p 2>/dev/null)"
+echo "IP        : $(hostname -I 2>/dev/null | xargs)"
+echo "Timezone  : $(timedatectl show -p Timezone --value 2>/dev/null)"
+echo "Player    : $(snap list {{ xibo_snap_name }} 2>/dev/null | awk 'NR==2{print $1, $2}')"
+echo "Kiosk unit: $(systemctl is-active {{ cage_service }}) / $(systemctl is-enabled {{ cage_service }})"
+echo
+echo "Last entries for {{ cage_service }}:"
+journalctl -u {{ cage_service }} -n 8 --no-pager 2>/dev/null

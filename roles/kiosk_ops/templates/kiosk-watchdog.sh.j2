@@ -1,0 +1,26 @@
+#!/bin/bash
+# Managed by xibo-ansible – keep the Xibo kiosk alive.
+set -u
+
+SERVICE="{{ cage_service }}"
+KIOSK_USER="{{ kiosk_user }}"
+PATTERN="{{ watchdog_player_pattern }}"
+
+restart_kiosk() {
+    logger -t xibo-kiosk-watchdog "$1"
+    systemctl restart "$SERVICE"
+}
+
+# 1) Is the compositor/session unit running at all?
+if [ "$(systemctl is-active "$SERVICE")" != "active" ]; then
+    restart_kiosk "kiosk service $SERVICE is not active – restarting"
+    exit 0
+fi
+
+# 2) Is the player actually running as the kiosk user?
+if ! pgrep -u "$KIOSK_USER" -f "$PATTERN" >/dev/null 2>&1; then
+    restart_kiosk "no '$PATTERN' process for user $KIOSK_USER – restarting $SERVICE"
+    exit 0
+fi
+
+exit 0

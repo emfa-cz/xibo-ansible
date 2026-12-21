@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodically run the Xibo kiosk watchdog
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec={{ watchdog_interval }}
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

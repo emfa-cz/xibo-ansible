@@ -1,0 +1,50 @@
+# This is a system unit that launches Cage full-screen as the kiosk user and
+# logs that user in without a password prompt (via the "cage" PAM stack).
+# Managed by xibo-ansible.
+
+[Unit]
+Description=Xibo kiosk (Cage Wayland compositor) on %I
+Documentation=https://github.com/cage-kiosk/cage
+# Start after logins are permitted and once Plymouth is on its way out.
+After=systemd-user-sessions.service plymouth-quit-wait.service
+Before=graphical.target
+# On systems without virtual consoles, do not start.
+ConditionPathExists=/dev/tty0
+# D-Bus / logind are required for seat management.
+Wants=dbus.socket systemd-logind.service
+After=dbus.socket systemd-logind.service
+# Replace any (a)getty that would otherwise own this VT.
+Conflicts=getty@%i.service
+After=getty@%i.service
+# Never give up respawning the kiosk.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=2
+# Environment for the player process (Electron on Wayland, etc.).
+{% for key, value in player_environment.items() %}
+Environment={{ key }}={{ value }}
+{% endfor %}
+User={{ cage_user }}
+# Launch the compositor and the player full-screen.
+ExecStart=/usr/bin/cage {{ cage_extra_args }} -- {{ player_command }}
+# Make sure the kiosk VT is the one on screen.
+ExecStartPost=+sh -c "tty_name='%i'; exec chvt $${tty_name#tty}"
+# Log the user with utmp so 'w' / 'who' show the session.
+UtmpIdentifier=%I
+UtmpMode=user
+# A virtual terminal is required.
+TTYPath=/dev/%I
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+# Fail to start if the VT cannot be controlled.
+StandardInput=tty-fail
+# Set up a full user session, required by Cage (registers it with logind).
+PAMName=cage
+
+[Install]
+WantedBy=graphical.target
+DefaultInstance={{ cage_tty }}

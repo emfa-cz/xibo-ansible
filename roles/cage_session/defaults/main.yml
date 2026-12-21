@@ -1,0 +1,15 @@
+---
+# Cage / compositor + console helpers
+cage_packages:
+  - cage
+  - kbd
+
+# GPU / video acceleration helpers (Intel + generic Mesa).
+cage_gpu_packages:
+  - mesa-utils
+  - libgl1-mesa-dri
+  - mesa-va-drivers
+  - vainfo
+
+# Extra arguments passed to the cage binary.
+cage_extra_args: ""

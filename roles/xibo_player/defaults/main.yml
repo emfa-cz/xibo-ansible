@@ -1,0 +1,10 @@
+---
+# Packages the player needs for correct text / colour rendering under cage.
+xibo_player_fonts:
+  - fontconfig
+  - fonts-dejavu-core
+  - fonts-liberation
+  - fonts-noto-color-emoji
+
+# Seconds to wait for the snapd daemon after install.
+snapd_ready_timeout: 180

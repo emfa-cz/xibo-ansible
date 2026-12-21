@@ -1,0 +1,87 @@
+---
+# ============================================================================
+#  Site-wide tunables for the Xibo kiosk playbook.
+#  Everything here can be overridden per host in the inventory.
+# ============================================================================
+
+# ---------------------------------------------------------------------------
+#  Identity / regional settings
+# ---------------------------------------------------------------------------
+kiosk_timezone: Europe/Prague
+kiosk_locale: en_US.UTF-8
+kiosk_keymap: cz
+
+# ---------------------------------------------------------------------------
+#  Dedicated kiosk / player account
+# ---------------------------------------------------------------------------
+kiosk_user: xibo
+kiosk_user_groups:
+  - video       # DRM / GPU access
+  - audio       # ALSA / PulseAudio playback
+  - render      # render nodes (/dev/dri/renderD*)
+  - input       # keyboard / mouse / touchscreen
+  - plugdev     # removable devices / udev
+  - netdev      # networking helpers
+  - bluetooth   # optional Bluetooth audio
+
+# ---------------------------------------------------------------------------
+#  Xibo player (official Xibo Signage snap)
+# ---------------------------------------------------------------------------
+xibo_snap_name: xibo-player
+# stable | beta | edge
+xibo_snap_channel: stable
+# Prevent unattended player upgrades (pin to the installed revision).
+xibo_disable_snap_refresh: false
+
+# Optional CMS provisioning. When cms_url + cms_key are set the player is
+# pre-seeded with credentials so it registers automatically on first boot.
+xibo_cms_url: ""
+xibo_cms_key: ""
+
+# ---------------------------------------------------------------------------
+#  Cage Wayland session
+# ---------------------------------------------------------------------------
+cage_tty: tty1
+cage_user: "{{ kiosk_user }}"
+# systemd template instance that runs the kiosk (used by several roles).
+cage_service: "cage@{{ cage_tty }}.service"
+# Command that cage launches full-screen.
+player_command: "/usr/bin/snap run {{ xibo_snap_name }}"
+# Extra environment for the player process (Electron on Wayland).
+player_environment:
+  ELECTRON_OZONE_PLATFORM_HINT: auto
+  XDG_SESSION_TYPE: wayland
+
+# ---------------------------------------------------------------------------
+#  Boot / screen / hardening
+# ---------------------------------------------------------------------------
+# Keep the console from blanking / powering the panel down.
+disable_console_blanking: true
+grub_cmdline_extra: "quiet loglevel=3 vt.global_cursor_default=0"
+mask_ctrl_alt_del: false
+
+# SSH hardening (key-only access). Set to "yes" to keep password logins.
+ssh_password_authentication: "no"
+ssh_permit_root_login: "no"
+
+# ---------------------------------------------------------------------------
+#  Maintenance / reliability
+# ---------------------------------------------------------------------------
+enable_watchdog: true
+watchdog_interval: 1min
+enable_nightly_reboot: false
+nightly_reboot_time: "03:30"
+
+# Firewall (nftables). Off by default so it can't lock you out during a
+# first deployment; enable once connectivity is proven.
+enable_firewall: false
+
+# ---------------------------------------------------------------------------
+#  Automatic updates
+# ---------------------------------------------------------------------------
+unattended_upgrades_enable: true
+unattended_upgrades_auto_reboot: false
+unattended_upgrades_reboot_time: "04:00"
+
+# journald
+journald_max_use: 200M

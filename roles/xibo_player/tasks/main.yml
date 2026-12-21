@@ -1,0 +1,61 @@
+---
+# ---------------------------------------------------------------------------
+#  Snapd
+# ---------------------------------------------------------------------------
+- name: xibo_player | Install snapd
+  ansible.builtin.apt:
+    name: snapd
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: xibo_player | Install fonts used by the player
+  ansible.builtin.apt:
+    name: "{{ xibo_player_fonts }}"
+    state: present
+
+- name: xibo_player | Enable and start snapd
+  ansible.builtin.systemd_service:
+    name: snapd.socket
+    enabled: true
+    state: started
+
+- name: xibo_player | Wait until the snapd daemon is reachable
+  ansible.builtin.wait_for:
+    path: /run/snapd.socket
+    timeout: "{{ snapd_ready_timeout }}"
+
+# ---------------------------------------------------------------------------
+#  The Xibo player itself
+# ---------------------------------------------------------------------------
+- name: xibo_player | Install the Xibo player
+  community.general.snap:
+    name: "{{ xibo_snap_name }}"
+    channel: "{{ xibo_snap_channel }}"
+    state: present
+  register: xibo_snap_result
+
+- name: xibo_player | Show installed player version
+  ansible.builtin.command:
+    cmd: "snap list {{ xibo_snap_name }}"
+  changed_when: false
+  register: xibo_snap_list
+
+- name: xibo_player | Player version
+  ansible.builtin.debug:
+    msg: "{{ xibo_snap_list.stdout_lines }}"
+
+# ---------------------------------------------------------------------------
+#  Optional CMS pre-seeding (first-boot provisioning)
+# ---------------------------------------------------------------------------
+- name: xibo_player | Pre-seed the CMS connection
+  ansible.builtin.include_tasks: seed.yml
+  when:
+    - xibo_cms_url | length > 0
+    - xibo_cms_key | length > 0
+
+- name: xibo_player | Pin the player revision (disable automatic snap refresh)
+  ansible.builtin.command:
+    cmd: snap refresh --hold
+  changed_when: true
+  when: xibo_disable_snap_refresh | bool

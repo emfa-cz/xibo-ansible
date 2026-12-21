@@ -1,0 +1,156 @@
+---
+- name: base | Set hostname
+  ansible.builtin.hostname:
+    name: "{{ kiosk_hostname }}"
+
+- name: base | Set timezone
+  community.general.timezone:
+    name: "{{ kiosk_timezone }}"
+
+- name: base | Generate the requested locale
+  community.general.locale_gen:
+    name: "{{ kiosk_locale }}"
+    state: present
+
+- name: base | Set the default system locale
+  ansible.builtin.copy:
+    dest: /etc/default/locale
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      LANG={{ kiosk_locale }}
+      LC_ALL={{ kiosk_locale }}
+
+- name: base | Enable and use NTP time synchronisation
+  ansible.builtin.systemd_service:
+    name: systemd-timesyncd.service
+    enabled: true
+    state: started
+
+- name: base | Install baseline packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  register: base_apt
+  retries: 3
+  delay: 5
+  until: base_apt is succeeded
+
+- name: base | Remove unwanted packages
+  ansible.builtin.apt:
+    name: "{{ base_absent_packages }}"
+    state: absent
+  when: base_absent_packages | length > 0
+
+# ---------------------------------------------------------------------------
+#  Console keymap / font (used on the kiosk VT before Cage takes over)
+# ---------------------------------------------------------------------------
+- name: base | Configure console keymap
+  ansible.builtin.copy:
+    dest: /etc/default/keyboard
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      XKBMODEL="pc105"
+      XKBLAYOUT="{{ kiosk_keymap }}"
+      XKBVARIANT=""
+      XKBOPTIONS=""
+
+# ---------------------------------------------------------------------------
+#  Automatic security updates
+# ---------------------------------------------------------------------------
+- name: base | Configure periodic apt tasks
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "{{ unattended_upgrades_enable | ternary(1, 0) }}";
+      APT::Periodic::AutocleanInterval "7";
+  notify: base | restart unattended-upgrades
+
+- name: base | Configure unattended-upgrades
+  ansible.builtin.template:
+    src: 51unattended-upgrades-kiosk.j2
+    dest: /etc/apt/apt.conf.d/51unattended-upgrades-kiosk
+    owner: root
+    group: root
+    mode: "0644"
+  notify: base | restart unattended-upgrades
+
+# ---------------------------------------------------------------------------
+#  journald – persistent, capped logs for field diagnostics
+# ---------------------------------------------------------------------------
+- name: base | Ensure journald drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: base | Configure journald
+  ansible.builtin.template:
+    src: journald-kiosk.conf.j2
+    dest: /etc/systemd/journald.conf.d/99-kiosk.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: base | restart journald
+
+# ---------------------------------------------------------------------------
+#  SSH hardening (key-only access)
+# ---------------------------------------------------------------------------
+- name: base | Ensure sshd drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: base | Harden SSH access
+  ansible.builtin.template:
+    src: sshd-kiosk.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-kiosk.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: base | restart sshd
+
+# ---------------------------------------------------------------------------
+#  Kernel command line – keep the panel awake, quiet the boot
+# ---------------------------------------------------------------------------
+- name: base | Ensure grub drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/default/grub.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: base | Configure kernel command line
+  ansible.builtin.copy:
+    dest: /etc/default/grub.d/99-kiosk.cfg
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by xibo-ansible
+      GRUB_CMDLINE_LINUX_DEFAULT="{{ grub_cmdline_extra }}{{ ' consoleblank=0' if disable_console_blanking else '' }}"
+      GRUB_TIMEOUT=1
+      GRUB_TIMEOUT_STYLE=hidden
+  notify: base | update grub
+
+- name: base | Prevent accidental reboot from the console
+  ansible.builtin.systemd_service:
+    name: ctrl-alt-del.target
+    masked: true
+  when: mask_ctrl_alt_del | bool

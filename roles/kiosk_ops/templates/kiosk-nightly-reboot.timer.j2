@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly reboot of the kiosk
+
+[Timer]
+OnCalendar=*-*-* {{ nightly_reboot_time }}:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,113 @@
+---
+# ---------------------------------------------------------------------------
+#  Watchdog – restart the kiosk if the compositor or player dies
+# ---------------------------------------------------------------------------
+- name: kiosk_ops | Install the watchdog script
+  ansible.builtin.template:
+    src: kiosk-watchdog.sh.j2
+    dest: /usr/local/sbin/xibo-kiosk-watchdog
+    owner: root
+    group: root
+    mode: "0755"
+  when: enable_watchdog | bool
+
+- name: kiosk_ops | Install the watchdog service
+  ansible.builtin.template:
+    src: kiosk-watchdog.service.j2
+    dest: /etc/systemd/system/xibo-kiosk-watchdog.service
+    owner: root
+    group: root
+    mode: "0644"
+  when: enable_watchdog | bool
+  notify: kiosk_ops | reload systemd
+
+- name: kiosk_ops | Install the watchdog timer
+  ansible.builtin.template:
+    src: kiosk-watchdog.timer.j2
+    dest: /etc/systemd/system/xibo-kiosk-watchdog.timer
+    owner: root
+    group: root
+    mode: "0644"
+  when: enable_watchdog | bool
+  notify: kiosk_ops | reload systemd
+
+- name: kiosk_ops | Enable the watchdog timer
+  ansible.builtin.systemd_service:
+    name: xibo-kiosk-watchdog.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: enable_watchdog | bool
+
+# ---------------------------------------------------------------------------
+#  On-site status helper: `kiosk-status`
+# ---------------------------------------------------------------------------
+- name: kiosk_ops | Install the kiosk-status helper
+  ansible.builtin.template:
+    src: kiosk-status.sh.j2
+    dest: /usr/local/bin/kiosk-status
+    owner: root
+    group: root
+    mode: "0755"
+
+# ---------------------------------------------------------------------------
+#  Optional nightly reboot (keeps the device fresh)
+# ---------------------------------------------------------------------------
+- name: kiosk_ops | Install the nightly reboot service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/kiosk-nightly-reboot.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Reboot the kiosk (nightly)
+      [Service]
+      Type=oneshot
+      ExecStart=/sbin/reboot
+  when: enable_nightly_reboot | bool
+  notify: kiosk_ops | reload systemd
+
+- name: kiosk_ops | Install the nightly reboot timer
+  ansible.builtin.template:
+    src: kiosk-nightly-reboot.timer.j2
+    dest: /etc/systemd/system/kiosk-nightly-reboot.timer
+    owner: root
+    group: root
+    mode: "0644"
+  when: enable_nightly_reboot | bool
+  notify: kiosk_ops | reload systemd
+
+- name: kiosk_ops | Enable the nightly reboot timer
+  ansible.builtin.systemd_service:
+    name: kiosk-nightly-reboot.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: enable_nightly_reboot | bool
+
+# ---------------------------------------------------------------------------
+#  Optional firewall
+# ---------------------------------------------------------------------------
+- name: kiosk_ops | Install nftables
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+  when: enable_firewall | bool
+
+- name: kiosk_ops | Deploy the firewall ruleset
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: enable_firewall | bool
+  notify: kiosk_ops | restart nftables
+
+- name: kiosk_ops | Enable the firewall
+  ansible.builtin.systemd_service:
+    name: nftables.service
+    enabled: true
+    state: started
+  when: enable_firewall | bool

@@ -1,0 +1,7 @@
+# Normalise line endings so deployed shell scripts / templates stay LF
+# even on Windows checkouts (core.autocrlf=true).
+* text=auto eol=lf
+
+*.png   binary
+*.jpg   binary
+*.ico   binary

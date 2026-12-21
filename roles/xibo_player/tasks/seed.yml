@@ -1,0 +1,45 @@
+---
+# Best-effort first-boot provisioning of the CMS connection.
+#
+# The official Xibo snap keeps its configuration inside the snap sandbox at
+#   $HOME/snap/<snap>/current/.config/xibo-player/config.json
+# We create that directory through `snap run --shell` (so snapd builds the
+# correct layout) and drop in a config.json only when none exists yet – the
+# player reads it on its very first start. An existing config (with the
+# generated hardwareKey, xmrChannel, …) is never touched.
+
+- name: xibo_player | Initialise the player data directory inside the snap
+  ansible.builtin.command:
+    cmd: "sudo -u {{ kiosk_user }} snap run --shell {{ xibo_snap_name }} -c true"
+  changed_when: false
+  failed_when: false
+
+- name: xibo_player | Check the player data directory
+  ansible.builtin.stat:
+    path: "/home/{{ kiosk_user }}/snap/{{ xibo_snap_name }}/current"
+  register: xibo_player_data
+
+- name: xibo_player | Check for an existing player config
+  ansible.builtin.stat:
+    path: "/home/{{ kiosk_user }}/snap/{{ xibo_snap_name }}/current/.config/xibo-player/config.json"
+    follow: true
+  register: xibo_player_config
+
+- name: xibo_player | Seed the CMS connection (first boot only)
+  ansible.builtin.template:
+    src: player-config.json.j2
+    dest: "/home/{{ kiosk_user }}/snap/{{ xibo_snap_name }}/current/.config/xibo-player/config.json"
+    owner: "{{ kiosk_user }}"
+    group: "{{ kiosk_user }}"
+    mode: "0600"
+  when:
+    - xibo_player_data.stat.exists
+    - not xibo_player_config.stat.exists
+
+- name: xibo_player | Keep existing player config untouched
+  ansible.builtin.debug:
+    msg: >-
+      {{ 'Player config already exists – CMS credentials left untouched.'
+         if xibo_player_config.stat.exists
+         else 'Player data directory not found; the on-screen setup wizard will run on first boot.' }}
+  when: xibo_player_config.stat.exists or not xibo_player_data.stat.exists

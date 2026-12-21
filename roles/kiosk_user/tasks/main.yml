@@ -1,0 +1,39 @@
+---
+- name: kiosk_user | Create the kiosk group
+  ansible.builtin.group:
+    name: "{{ kiosk_user }}"
+    gid: "{{ kiosk_user_uid or omit }}"
+    state: present
+
+- name: kiosk_user | Create the dedicated kiosk user
+  ansible.builtin.user:
+    name: "{{ kiosk_user }}"
+    comment: "{{ kiosk_user_comment }}"
+    uid: "{{ kiosk_user_uid or omit }}"
+    group: "{{ kiosk_user }}"
+    groups: "{{ kiosk_user_groups }}"
+    append: true
+    shell: "{{ kiosk_user_shell }}"
+    create_home: true
+    home: "/home/{{ kiosk_user }}"
+    password_lock: true
+    state: present
+
+- name: kiosk_user | Create standard directories in the kiosk home
+  ansible.builtin.file:
+    path: "/home/{{ kiosk_user }}/{{ item }}"
+    state: directory
+    owner: "{{ kiosk_user }}"
+    group: "{{ kiosk_user }}"
+    mode: "0700"
+  loop: "{{ kiosk_user_dirs }}"
+
+- name: kiosk_user | Deploy a minimal shell profile
+  ansible.builtin.copy:
+    dest: "/home/{{ kiosk_user }}/.bashrc"
+    owner: "{{ kiosk_user }}"
+    group: "{{ kiosk_user }}"
+    mode: "0644"
+    content: |
+      # Managed by xibo-ansible
+      export PATH="$HOME/.local/bin:$PATH"

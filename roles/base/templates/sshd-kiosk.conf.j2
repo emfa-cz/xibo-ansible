@@ -1,0 +1,11 @@
+# Managed by xibo-ansible – SSH hardening for kiosk appliances.
+PasswordAuthentication {{ ssh_password_authentication }}
+KbdInteractiveAuthentication {{ ssh_password_authentication }}
+PermitRootLogin {{ ssh_permit_root_login }}
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+PermitEmptyPasswords no
+MaxAuthTries 4
+ClientAliveInterval 300
+ClientAliveCountMax 2

@@ -1,0 +1,7 @@
+[Unit]
+Description=Xibo kiosk watchdog
+After=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/xibo-kiosk-watchdog

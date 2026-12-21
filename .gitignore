@@ -1,0 +1,13 @@
+# Ansible / editor noise
+*.retry
+*.log
+.ansible/
+__pycache__/
+*.pyc
+
+# Local secrets – never commit real passwords / vault files
+inventory/local.yml
+inventory/group_vars/all/vault.yml
+inventory/host_vars/*/vault.yml
+*.vault
+!*.vault.example

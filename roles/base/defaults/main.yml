@@ -1,0 +1,21 @@
+---
+# Baseline packages always present on a kiosk
+base_packages:
+  - ca-certificates
+  - curl
+  - wget
+  - gnupg
+  - rsync
+  - htop
+  - vim-tiny
+  - console-setup
+  - kbd
+  - python3
+  - locales
+  - sudo
+  - unattended-upgrades
+  - apt-listchanges
+  - systemd-timesyncd
+
+# Packages removed to keep the image lean / quiet
+base_absent_packages: []

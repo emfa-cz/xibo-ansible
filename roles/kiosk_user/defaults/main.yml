@@ -1,0 +1,10 @@
+---
+kiosk_user_comment: "Xibo digital-signage player"
+kiosk_user_shell: /bin/bash
+# Optional explicit UID/GID – leave empty to let the system decide.
+kiosk_user_uid: ""
+# Extra directories created inside the kiosk home.
+kiosk_user_dirs:
+  - .config
+  - .local/share
+  - .cache

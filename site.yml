@@ -1,0 +1,40 @@
+---
+# ============================================================================
+#  Xibo digital-signage kiosk – full provisioning
+# ============================================================================
+#  Turns a clean Debian 13 install into a locked-down kiosk that boots
+#  straight into the Xibo player inside the Cage Wayland compositor,
+#  running as a dedicated, unprivileged user.
+#
+#  Usage:
+#    ansible-playbook site.yml -K                 # -K prompts for sudo pass
+#    ansible-playbook site.yml --tags player      # run only selected parts
+#    ansible-playbook site.yml --check --diff     # dry run
+# ============================================================================
+
+- name: Provision Xibo kiosk
+  hosts: kiosks
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Show target being configured
+      ansible.builtin.debug:
+        msg: >-
+          Configuring {{ inventory_hostname }} ({{ ansible_host }})
+          as host "{{ kiosk_hostname }}",
+          kiosk user "{{ kiosk_user }}",
+          player snap "{{ xibo_snap_name }}" ({{ xibo_snap_channel }}).
+      tags: always
+
+  roles:
+    - role: base          # OS baseline: time, locale, packages, updates, ssh, grub
+      tags: [base]
+    - role: kiosk_user    # dedicated unprivileged player account
+      tags: [user]
+    - role: xibo_player   # snapd + Xibo player + optional CMS pre-seed
+      tags: [player]
+    - role: cage_session  # Cage Wayland compositor + autologin boot service
+      tags: [cage]
+    - role: kiosk_ops     # watchdog, status helper, optional reboot/firewall
+      tags: [ops]

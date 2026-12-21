@@ -1,0 +1,10 @@
+---
+- name: cage_session | reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: cage_session | restart kiosk
+  ansible.builtin.systemd_service:
+    name: "{{ cage_service }}"
+    state: restarted
+    daemon_reload: true

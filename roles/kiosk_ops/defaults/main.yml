@@ -1,0 +1,3 @@
+---
+# Command used to check that the player process is alive under the kiosk user.
+watchdog_player_pattern: "xibo-player"
