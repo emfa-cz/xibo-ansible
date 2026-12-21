@@ -1,5 +1,7 @@
 # xibo-ansible
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 An Ansible playbook that turns a **clean Debian 13 (trixie) install** into a
 fully featured **Xibo digital-signage kiosk**:
 
@@ -267,3 +269,14 @@ xibo-ansible/
 - We deliberately avoid a desktop environment and display manager; everything is
   driven by a single systemd service, which is the most robust option for a kiosk.
 - The playbook is designed to be run repeatedly without side effects (idempotent).
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+> This licence covers only the contents of this repository (the Ansible
+> playbook). The Xibo Player itself is a separate, third-party product
+> distributed by Xibo Signage as the `xibo-player` snap under its own licence
+> (AGPL-3.0); Cage and the other Debian packages keep their respective licences.
